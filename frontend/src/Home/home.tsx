@@ -29,7 +29,7 @@ export default function Home() {
       {/* Botones */}
       <div className="w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg grid grid-cols-1 gap-6">
         <Button
-          className="w-full py-4 sm:py-5 text-base sm:text-lg font-semibold bg-[#1e3a8a] text-white hover:bg-[#3b82f6] shadow-lg transition-all rounded-lg border border-transparent"
+          className="w-full py-4 sm:py-5 text-base sm:text-lg font-semibold bg-[#1e3a8a] text-white hover:bg-[#3b82f6] shadow-lg transition-all rounded-lg border border-transparent hidden"
           onClick={() => navigate('/ordenes-detalle')}
         >
           Tutoriales
@@ -43,7 +43,7 @@ export default function Home() {
         </Button>
 
         <Button
-          className="w-full py-4 sm:py-5 text-base sm:text-lg font-semibold bg-transparent text-blue-300 hover:text-white hover:bg-[#1e3a8a] border border-blue-300 shadow-lg transition-all rounded-lg"
+          className="w-full py-4 sm:py-5 text-base sm:text-lg font-semibold bg-transparent text-blue-300 hover:text-white hover:bg-[#1e3a8a] border border-blue-300 shadow-lg transition-all rounded-lg hidden"
           onClick={() => navigate('/ordenes-detalle')}
         >
           Estadísticas
@@ -54,6 +54,20 @@ export default function Home() {
           onClick={() => navigate('/orden-estado-terminado')}
         >
           Ordenes Terminadas
+        </Button>
+        <Button
+        disabled
+          className="w-full py-4 sm:py-5 text-base sm:text-lg font-semibold bg-gray-700 text-white hover:bg-gray-600 shadow-lg transition-all rounded-lg border border-transparent hidden"
+          onClick={() => navigate('/form-realizar-tareas-operarios')}
+        >
+          Tareas a realizar
+        </Button>
+        <Button
+        disabled
+          className="w-full py-4 sm:py-5 text-base sm:text-lg font-semibold bg-gray-700 text-white hover:bg-gray-600 shadow-lg transition-all rounded-lg border border-transparent hidden"
+          onClick={() => navigate('/lista-tareas-realizadas')}
+        >
+          Tareas realizadas
         </Button>
         {/* Solo visible para rol Manager */}
         {esManager && (
@@ -67,10 +81,18 @@ export default function Home() {
         {/* Solo visible para rol Manager */}
         {esManager && (
           <Button
-            className="w-full py-4 sm:py-5 text-base sm:text-lg font-semibold bg-yellow-700 text-white hover:bg-yellow-600 shadow-lg transition-all rounded-lg border border-transparent"
+            className="w-full py-4 sm:py-5 text-base sm:text-lg font-semibold bg-yellow-700 text-white hover:bg-yellow-600 shadow-lg transition-all rounded-lg border border-transparent hidden"
             onClick={() => navigate('/gestion-imagenes')}
           >
             Gestión de Imágenes
+          </Button>
+        )}
+        {esManager && (
+          <Button
+            className="w-full py-4 sm:py-5 text-base sm:text-lg font-semibold bg-yellow-700 text-white hover:bg-yellow-600 shadow-lg transition-all rounded-lg border border-transparent hidden"
+            onClick={() => navigate('/form-asignar-tareas')}
+          >
+            Gestión de Tareas
           </Button>
         )}
       </div>

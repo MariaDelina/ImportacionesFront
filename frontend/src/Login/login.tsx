@@ -5,27 +5,29 @@ import axios, { AxiosError } from "axios";
 export default function Login() {
   const navigate = useNavigate();
   const [nombre, setNombre] = useState("");
-
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
   e.preventDefault();
+
+  console.log("Intentando login con:", nombre, password);
+
   try {
     const response = await axios.post("https://proyjohn.onrender.com/auth/login", {
       Nombre: nombre,
       Password: password,
     });
 
+
     localStorage.setItem("token", response.data.token);
+    localStorage.setItem("rol", response.data.rol);
+    localStorage.setItem("usuarioId", response.data.usuarioId.toString());
 
-    // ✅ Agregamos esto para guardar el rol
-    if (response.data.rol) {
-      localStorage.setItem("rol", response.data.rol);
-    }
-
+    console.log("Login OK, navegando a /home");
     navigate("/home");
   } catch (err: unknown) {
+    console.error("Error login frontend:", err);
     const axiosError = err as AxiosError<{ error: string }>;
     setError(axiosError.response?.data?.error || "Error desconocido");
   }

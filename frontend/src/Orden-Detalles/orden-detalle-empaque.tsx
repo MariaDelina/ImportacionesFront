@@ -41,7 +41,7 @@ const [cajaInputs, setCajaInputs] = useState<Record<number, string>>({});
 const [cajaConfirmOpen, setCajaConfirmOpen] = useState(false);
 const [selectedCaja, setSelectedCaja] = useState<number | null>(null);
 const [cajaUpdated, setCajaUpdated] = useState<Record<number, boolean>>({});
-const refs = useRef<(HTMLDivElement | null)[]>([]);
+//const refs = useRef<(HTMLDivElement | null)[]>([]);
  const [ordenInfo, setOrdenInfo] = useState<OrdenInfo | null>(null);
 const [observacionEmpacador, setObservacionEmpacador] = useState('');
 const currentIndexRef = useRef(0);
@@ -54,6 +54,7 @@ const [imagenesPorReferencia, setImagenesPorReferencia] = useState<Record<string
 const [imagenAmpliada, setImagenAmpliada] = useState<string | null>(null);
 
 
+
 useEffect(() => {
   const fetchDetalles = async () => {
     try {
@@ -61,7 +62,7 @@ useEffect(() => {
 
       // Pedir detalles de la orden
       const detallesRes = await axios.get(
-        `https://proyjohn.onrender.com/detalle-ordenes/${id}`,
+        ` https://proyjohn.onrender.com/detalle-ordenes/${id}`,
         {
           headers: { Authorization: `Bearer ${token}` },
         }
@@ -82,10 +83,27 @@ useEffect(() => {
       
             setEdits({}); // limpia inputs
             setUpdated(updatedIniciales);
+    // ⬇️ Aca va el bloque nuevo para cajaInputs y cajaUpdated
+   const storedCajaInputs = localStorage.getItem(`cajaInputs_${id}`);
+if (storedCajaInputs) {
+  const parsed = JSON.parse(storedCajaInputs) as Record<number, { valor: string; actualizado: boolean }>;
+
+  const inputs: Record<number, string> = {};
+  const updated: Record<number, boolean> = {};
+
+  for (const [detalleId, data] of Object.entries(parsed)) {
+    const idNum = parseInt(detalleId, 10);
+    inputs[idNum] = data.valor;
+    updated[idNum] = data.actualizado;
+  }
+
+  setCajaInputs(inputs);
+  setCajaUpdated(updated);
+}
 
       // Pedir información general de la orden
       const ordenRes = await axios.get(
-        `https://proyjohn.onrender.com/ordenes-info/${id}`,
+        ` https://proyjohn.onrender.com/ordenes-info/${id}`,
         {
           headers: { Authorization: `Bearer ${token}` },
         }
@@ -128,33 +146,51 @@ useEffect(() => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const scrollCard = (direction: 'up' | 'down') => {
-    const viewportMiddle = window.innerHeight / 2 + window.scrollY;
-
-    let closestIndex = -1;
-    let closestDistance = Infinity;
-
-    cardsRef.current.forEach((el, index) => {
-      if (!el) return;
-      const elMiddle = el.offsetTop + el.offsetHeight / 2;
-      const distance = Math.abs(viewportMiddle - elMiddle);
-      if (distance < closestDistance) {
-        closestDistance = distance;
-        closestIndex = index;
-      }
-    });
-
-    if (closestIndex !== -1) {
-      const newIndex =
-        direction === 'up'
-          ? Math.max(0, closestIndex - 1)
-          : Math.min(detalles.length - 1, closestIndex + 1);
-
-      currentIndexRef.current = newIndex;
-      setCurrentIndex(newIndex);
-      cardsRef.current[newIndex]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  //Flechas arriba y abajo
+const scrollCard = (
+  direction: 'up' | 'down',
+  irAlExtremo: boolean = false
+) => {
+  if (irAlExtremo) {
+    if (direction === 'up') {
+      // Scroll al tope de la página
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      // Scroll al final del contenido
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
     }
-  };
+    return;
+  }
+
+  // Lo demás queda igual
+  const viewportMiddle = window.innerHeight / 2 + window.scrollY;
+  let closestIndex = -1;
+  let closestDistance = Infinity;
+
+  cardsRef.current.forEach((el, index) => {
+    if (!el) return;
+    const elMiddle = el.offsetTop + el.offsetHeight / 2;
+    const distance = Math.abs(viewportMiddle - elMiddle);
+    if (distance < closestDistance) {
+      closestDistance = distance;
+      closestIndex = index;
+    }
+  });
+
+  if (closestIndex !== -1) {
+    const newIndex =
+      direction === 'up'
+        ? Math.max(0, closestIndex - 1)
+        : Math.min(detalles.length - 1, closestIndex + 1);
+
+    currentIndexRef.current = newIndex;
+    setCurrentIndex(newIndex);
+    cardsRef.current[newIndex]?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+  }
+};
 
   useEffect(() => {
   if (busqueda.trim() === '') {
@@ -168,6 +204,7 @@ useEffect(() => {
     
   setSugerencias(sugeridas);
 }, [busqueda, detalles]);
+
 useEffect(() => {
   const handleClickOutside = (event: MouseEvent) => {
     if (
@@ -243,10 +280,18 @@ const updateCaja = async () => {
   try {
     const token = localStorage.getItem('token');
     await axios.put(
-      `https://proyjohn.onrender.com/detalle-ordenes/${selectedCaja}/caja`,
+      ` https://proyjohn.onrender.com/detalle-ordenes/${selectedCaja}/caja`,
       { caja: parseInt(caja, 10) },
       { headers: { Authorization: `Bearer ${token}` } }
     );
+        // ✅ Guardar caja y estado actualizado en localStorage
+    const key = `cajaInputs_${id}`;
+    const stored = JSON.parse(localStorage.getItem(key) || '{}');
+    stored[selectedCaja] = {
+      valor: caja,
+      actualizado: true,
+    };
+    localStorage.setItem(key, JSON.stringify(stored));
 
     setCajaUpdated((prev) => ({ ...prev, [selectedCaja]: true }));
     setCajaInputs((prev) => {
@@ -285,7 +330,7 @@ const updateCantidad = async () => {
   const cantidadNum =
     cantidadInput && cantidadInput !== ''
       ? parseInt(cantidadInput, 10)
-      : detalle.Cantidad;
+      : detalle.CantidadReal;
 
   if (isNaN(cantidadNum) || cantidadNum < 0) {
     alert('Cantidad inválida');
@@ -294,7 +339,7 @@ const updateCantidad = async () => {
 
   try {
     await axios.put(
-      `https://proyjohn.onrender.com/detalle-ordenes/${selected}/cantidad-empacada`,
+      ` https://proyjohn.onrender.com/detalle-ordenes/${selected}/cantidad-empacada`,
       { cantidadEmpacada: cantidadNum },
       { headers: { Authorization: `Bearer ${token}` } }
     );
@@ -313,6 +358,8 @@ const updateCantidad = async () => {
       localStorage.setItem(`updated_${id}`, JSON.stringify(nuevoUpdated));
       return nuevoUpdated;
     });
+   
+
 
     setEdits((prev) => {
       const copy = { ...prev };
@@ -351,7 +398,7 @@ const handleFinalizarOrden = () => {
   try {
     const token = localStorage.getItem('token');
     await axios.put(
-      `https://proyjohn.onrender.com/ordenes-info/${id}/observacion-empacador`,
+      ` https://proyjohn.onrender.com/ordenes-info/${id}/observacion-empacador`,
       { observacion: observacionEmpacador },
       { headers: { Authorization: `Bearer ${token}` } }
     );
@@ -366,12 +413,13 @@ const handleFinalizarOrden = () => {
     try {
       const token = localStorage.getItem('token');
       const username = localStorage.getItem('username') || 'desconocido';
-      const ahora = dayjs().tz('America/Bogota');
+      const ahora = dayjs().utc().tz('America/Bogota');
+
       const fecha = ahora.format('YYYY-MM-DD');
       const fechaHora = ahora.format('YYYY-MM-DD HH:mm:ss.SSS');
 
       await axios.put(
-        `https://proyjohn.onrender.com/ordenes/${id}/finalizar-empaque`,
+        ` https://proyjohn.onrender.com/ordenes/${id}/finalizar-empaque`,
         {
           FechaEmpaque: fecha,
           FechaFinEmpaque: fechaHora,
@@ -383,6 +431,8 @@ const handleFinalizarOrden = () => {
       alert('¡Orden finalizada con éxito!');
       setModalFinalizar(false);
       localStorage.removeItem(`updated_${id}`);
+localStorage.removeItem(`ordenEnProcesoEmpaque_${id}`);
+localStorage.removeItem(`cajaInputs_${id}`);
 
       navigate('/home');
     } catch (err) {
@@ -394,7 +444,7 @@ useEffect(() => {
   const fetchImagenesProductos = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get('https://proyjohn.onrender.com/productos-detalles-con-imagen', {
+      const res = await axios.get(' https://proyjohn.onrender.com/productos-detalles-con-imagen', {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -412,6 +462,26 @@ useEffect(() => {
 
   fetchImagenesProductos();
 }, []);
+//Flechas up del todo, down del todo
+let holdTimeout: ReturnType<typeof setTimeout>;
+let wasHeld = false;
+
+const handleHoldStart = (direction: 'up' | 'down') => {
+  wasHeld = false;
+
+  holdTimeout = setTimeout(() => {
+    wasHeld = true;
+    scrollCard(direction, true); // Ir al extremo
+  }, 1500);
+};
+
+const handleHoldEnd = (direction: 'up' | 'down') => {
+  clearTimeout(holdTimeout);
+
+  if (!wasHeld) {
+    scrollCard(direction); // Scroll normal
+  }
+};
 
   if (loading) {
     return <div className="p-6 text-center text-gray-600">Cargando detalles...</div>;
@@ -426,7 +496,8 @@ useEffect(() => {
   }
 
 return (
-  <div className="relative p-4 sm:p-6 md:p-8 bg-gradient-to-br from-gray-100 to-white min-h-screen space-y-4" >
+ <div className="relative p-4 bg-gradient-to-br from-gray-100 to-white min-h-screen space-y-4">
+
 {ordenInfo && (
   <div className="bg-white shadow-md rounded-xl p-4 border border-gray-200 space-y-2">
     <h2 className="text-xl font-bold text-indigo-700">Orden #{ordenInfo?.Orden}</h2>
@@ -436,7 +507,8 @@ return (
       const observacionSacador = ordenInfo.ObservacionesSacador?.split('\n')[0] || '—';
 
       return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-3">
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3">
+
           {[
             { label: 'Cliente', value: ordenInfo.Cliente },
             { label: 'Fecha de Creación', value: dayjs(ordenInfo.FechaCreacion).format('YYYY-MM-DD') },
@@ -460,7 +532,7 @@ return (
 {detalles.map((detalle, index) => (
   <div
     key={detalle.DetalleID}
-    ref={(el) => { refs.current[index] = el }}
+    ref={(el) => { cardsRef.current[index] = el }}
   >
 
   <Card className="shadow-md border border-gray-200 rounded-2xl bg-white transition hover:shadow-lg">
@@ -481,47 +553,60 @@ return (
             </div>
           )}
       {/* Detalles del producto */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-8 gap-x-6 gap-y-3 w-full">
+     <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-x-6 gap-y-3 w-full">
+
         {[
           { label: 'Orden', value: detalle.OrdenID },
           { label: 'Ubicación', value: detalle.Ubicacion },
           { label: 'Referencia', value: detalle.Referencia },
           { label: 'Descripción', value: detalle.Descripcion },
+          { label: 'Cantidad Cliente', value: detalle.Cantidad ?? '-', isUnderlined: true },
+
           { label: 'Cantidad Real', value: detalle.CantidadReal ?? '-' },
           { label: 'Cantidad Empacada', value: detalle.CantidadEmpacada ?? '-' },
           
           { label: 'Valor Unitario', value: `$${detalle.ValorUnitario.toFixed(2)}` },
           { label: 'Detalle Adicional', value: detalle.DetalleAdicional || '-' },
-        ].map(({ label, value }, idx) => (
-          <div key={`${detalle.DetalleID}-${label}-${idx}`} className="flex flex-col items-start space-y-1 min-w-0">
-            <span className="text-xs font-medium text-gray-500 uppercase">{label}</span>
-            <span className="text-sm font-semibold text-gray-800 break-words">{value}</span>
+        ].map(({ label, value, isUnderlined }, idx) => (
+  <div key={`${detalle.DetalleID}-${label}-${idx}`} className="flex flex-col items-start space-y-1 min-w-0">
+    <span
+  className={`text-xs font-medium text-gray-500 uppercase ${isUnderlined ? 'underline decoration-red-600 text-red-600' : 'font-semibold'}`}
+>
+  {label}
+</span>
+<span
+  className={`text-sm break-words ${isUnderlined ? 'underline decoration-red-600 text-red-600' : 'text-gray-800 font-bold'}`}
+>
+  {value}
+</span>
+
           </div>
         ))}
       </div>
 
       {/* Input de Cantidad Empacada */}
       <div className="flex flex-col gap-2 w-full max-w-xs">
-        {!updated[detalle.DetalleID] ? (
-          <>
-            <Input
-              type="number"
-              placeholder="Cantidad"
-              value={edits[detalle.DetalleID] ?? ''}
-              onChange={(e) => handleInputChange(detalle.DetalleID, e.target.value)}
-              className="h-8 text-sm px-2 border-gray-300"
-            />
-            <Button
-              variant="default"
-              className="h-8 px-3 text-sm shadow text-white bg-indigo-600 hover:bg-indigo-700"
-              onClick={() => handleConfirm(detalle.DetalleID)}
-            >
-              <Save className="mr-1" size={14} /> Guardar
-            </Button>
-          </>
-        ) : (
-          <CheckCircle className="text-green-500 animate-pulse" size={24} />
-        )}
+        {updated[detalle.DetalleID] && detalle.CantidadEmpacada !== null && detalle.CantidadEmpacada !== undefined ? (
+  <CheckCircle className="text-green-500 animate-pulse" size={24} />
+) : (
+  <>
+    <Input
+      type="number"
+      placeholder="Cantidad"
+      value={edits[detalle.DetalleID] ?? ''}
+      onChange={(e) => handleInputChange(detalle.DetalleID, e.target.value)}
+      className="h-8 text-sm px-2 border-gray-300"
+    />
+    <Button
+      variant="default"
+      className="h-8 px-3 text-sm shadow text-white bg-indigo-600 hover:bg-indigo-700"
+      onClick={() => handleConfirm(detalle.DetalleID)}
+    >
+      <Save className="mr-1" size={14} /> Guardar
+    </Button>
+  </>
+)}
+
       </div>
 
       {/* Input de Caja */}
@@ -623,34 +708,45 @@ return (
    </div>
  
    {/* Flecha hacia arriba */}
-   <button
-     onClick={() => scrollCard('up')}
-     disabled={currentIndex === 0}
-     className={`w-14 h-14 flex items-center justify-center rounded-full 
-       ${currentIndex === 0 
-         ? 'bg-blue-100 text-blue-400 cursor-not-allowed shadow-none' 
-         : 'bg-blue-200/70 text-blue-700 hover:bg-blue-300/80 shadow-lg'}`}
-     aria-label="Scroll Up"
-   >
-     <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" viewBox="0 0 24 24" fill="currentColor">
-       <path d="M12 4l-7 7h4v9h6v-9h4l-7-7z" />
-     </svg>
-   </button>
- 
-   {/* Flecha hacia abajo */}
-   <button
-     onClick={() => scrollCard('down')}
-     disabled={currentIndex === detalles.length - 1}
-     className={`w-14 h-14 flex items-center justify-center rounded-full 
-       ${currentIndex === detalles.length - 1 
-         ? 'bg-blue-100 text-blue-400 cursor-not-allowed shadow-none' 
-         : 'bg-blue-200/70 text-blue-700 hover:bg-blue-300/80 shadow-lg'}`}
-     aria-label="Scroll Down"
-   >
-     <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" viewBox="0 0 24 24" fill="currentColor">
-       <path d="M12 20l7-7h-4V4h-6v9H5l7 7z" />
-     </svg>
-   </button>
+<button
+  onMouseDown={() => handleHoldStart('up')}
+  onMouseUp={() => handleHoldEnd('up')}
+  onMouseLeave={() => clearTimeout(holdTimeout)}
+  onTouchStart={() => handleHoldStart('up')}
+  onTouchEnd={() => handleHoldEnd('up')}
+  disabled={currentIndex === 0}
+  className={`w-14 h-14 flex items-center justify-center rounded-full 
+    ${currentIndex === 0 
+      ? 'bg-blue-100 text-blue-400 cursor-not-allowed shadow-none' 
+      : 'bg-blue-200/70 text-blue-700 hover:bg-blue-300/80 shadow-lg'}`}
+  aria-label="Scroll Up"
+>
+  <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M12 4l-7 7h4v9h6v-9h4l-7-7z" />
+  </svg>
+</button>
+
+
+
+  {/* Flecha hacia abajo */}
+<button
+  onMouseDown={() => handleHoldStart('down')}
+  onMouseUp={() => handleHoldEnd('down')}
+  onMouseLeave={() => clearTimeout(holdTimeout)}
+  onTouchStart={() => handleHoldStart('down')}
+  onTouchEnd={() => handleHoldEnd('down')}
+  disabled={currentIndex === detalles.length - 1}
+  className={`w-14 h-14 flex items-center justify-center rounded-full 
+    ${currentIndex === detalles.length - 1 
+      ? 'bg-blue-100 text-blue-400 cursor-not-allowed shadow-none' 
+      : 'bg-blue-200/70 text-blue-700 hover:bg-blue-300/80 shadow-lg'}`}
+  aria-label="Scroll Down"
+>
+  <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M12 20l7-7h-4V4h-6v9H5l7 7z" />
+  </svg>
+</button>
+
  </div>
 <div className="bg-white shadow-lg rounded-xl p-4 border mt-6 space-y-4">
   <h3 className="text-lg font-semibold text-indigo-700">Observaciones del Empacador</h3>
@@ -769,7 +865,7 @@ return (
         return (
           <li
   key={i}
-  className="cursor-pointer text-red-600 hover:underline"
+  className="cursor-pointer text-blue-600 hover:underline"
   onClick={() => {
     scrollToDetalle(detalle?.DetalleID ?? -1);
     setModalFaltantesCaja(false); // 👈 cerrar modal al hacer clic

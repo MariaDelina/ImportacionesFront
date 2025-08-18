@@ -17,7 +17,7 @@ const OrdenesFacturacion: React.FC = () => {
   const fetchOrdenes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.get('https://proyjohn.onrender.com/ordenes-terminadas', {
+      const response = await axios.get(' https://proyjohn.onrender.com/ordenes-terminadas', {
         headers: { Authorization: `Bearer ${token}` },
       });
 

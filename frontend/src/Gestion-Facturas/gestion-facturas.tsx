@@ -35,7 +35,7 @@ const OrdenesTerminadasFacturas: React.FC = () => {
   const fetchOrdenes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.get<DetalleOrden[]>('https://proyjohn.onrender.com/ordenes-terminadas', {
+      const response = await axios.get<DetalleOrden[]>(' https://proyjohn.onrender.com/ordenes-terminadas', {
         headers: { Authorization: `Bearer ${token}` },
       });
       console.log(response.data)
@@ -87,7 +87,7 @@ const finalizarRevision = async () => {
   try {
     const token = localStorage.getItem('token');
     await axios.put(
-      `https://proyjohn.onrender.com/ordenes/${id}/finalizar-revision`,
+      ` https://proyjohn.onrender.com/ordenes/${id}/finalizar-revision`,
       {},
       {
         headers: {
@@ -119,9 +119,11 @@ const finalizarRevision = async () => {
 
     {/* Todo el contenido imprimible */}
     <div ref={componenteRef} className="print-area">
-      <h1 className="text-3xl font-bold text-center text-indigo-800">
-        Orden Terminada #{resumen.Orden}
-      </h1>
+     
+<h1 className="text-3xl font-bold text-center text-indigo-800 print:mt-20">
+  Orden Terminada #{resumen.Orden}
+</h1>
+
 
       <div className="bg-white border border-gray-200 rounded-xl shadow-md p-6 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-700">
@@ -145,21 +147,23 @@ const finalizarRevision = async () => {
 <div className="overflow-x-auto">
   <table className="min-w-full bg-white text-sm text-gray-700 border border-gray-300">
     <thead className="bg-indigo-100 text-indigo-800">
-      <tr>
-        <th className="p-2 text-left border-b">Referencia</th>
-        <th className="p-2 text-left border-b">Cantidad</th>
-        <th className="p-2 text-left border-b">Cantidad Empacada</th>
-      </tr>
-    </thead>
-    <tbody>
-      {detallesOrdenados.map((detalle, index) => (
-        <tr key={`${detalle.Referencia}-${index}`} className="border-t">
-          <td className="p-2">{detalle.Referencia}</td>
-          <td className="p-2">{Number(detalle.Cantidad)}</td>
-          <td className="p-2">{detalle.CantidadEmpacada}</td>
-        </tr>
-      ))}
-    </tbody>
+  <tr>
+    <th className="p-2 text-left border-b">N°</th>
+    <th className="p-2 text-left border-b">Referencia</th>
+    <th className="p-2 text-left border-b">Cantidad</th>
+    <th className="p-2 text-left border-b">Cantidad Empacada</th>
+  </tr>
+</thead>
+
+    {detallesOrdenados.map((detalle, index) => (
+  <tr key={`${detalle.Referencia}-${index}`} className="border-t">
+    <td className="p-2">{index + 1}</td>
+    <td className="p-2">{detalle.Referencia}</td>
+    <td className="p-2">{Number(detalle.Cantidad)}</td>
+    <td className="p-2">{detalle.CantidadEmpacada}</td>
+  </tr>
+))}
+
   </table>
 </div>
 

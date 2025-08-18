@@ -91,7 +91,7 @@ const handlePrint = useReactToPrint({
 
     {/* Todo el contenido imprimible */}
     <div ref={componenteRef} className="print-area">
-      <h1 className="text-3xl font-bold text-center text-indigo-800">
+      <h1 className="text-3xl font-bold text-center text-indigo-800 print:mt-20">
         Orden Terminada #{resumen.Orden}
       </h1>
 

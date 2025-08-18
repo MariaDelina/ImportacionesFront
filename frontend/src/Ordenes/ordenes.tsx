@@ -20,7 +20,7 @@ const Ordenes: React.FC = () => {
   const fetchOrdenes = async () => {
     try {
       setLoading(true);
-      const response = await axios.get("https://proyjohn.onrender.com/ordenes", {
+      const response = await axios.get(" https://proyjohn.onrender.com/ordenes", {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -42,7 +42,7 @@ const Ordenes: React.FC = () => {
   const handleStart = async (id: number) => {
     try {
       await axios.post(
-        `https://proyjohn.onrender.com/orden/${id}/sacado/start`,
+        ` https://proyjohn.onrender.com/orden/${id}/sacado/start`,
         {},
         {
           headers: {
@@ -60,7 +60,7 @@ const Ordenes: React.FC = () => {
   const handleFinish = async (id: number) => {
     try {
       await axios.post(
-        `https://proyjohn.onrender.com/orden/${id}/sacado/finish`,
+        ` https://proyjohn.onrender.com/orden/${id}/sacado/finish`,
         {},
         {
           headers: {

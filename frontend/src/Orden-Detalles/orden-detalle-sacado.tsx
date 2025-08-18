@@ -50,6 +50,7 @@ const [imagenAmpliada, setImagenAmpliada] = useState<string | null>(null);
 
 
 
+
 useEffect(() => {
   const fetchDetalles = async () => {
     try {
@@ -57,7 +58,7 @@ useEffect(() => {
 
       const detallesRes = detallesFromState
         ? { data: detallesFromState }
-        : await axios.get(`https://proyjohn.onrender.com/detalle-ordenes/${id}`, {
+        : await axios.get(` https://proyjohn.onrender.com/detalle-ordenes/${id}`, {
             headers: { Authorization: `Bearer ${token}` },
           });
 
@@ -90,7 +91,7 @@ useEffect(() => {
 
 
 
-     const ordenRes = await axios.get(`https://proyjohn.onrender.com/ordenes-info/${id}`, {
+     const ordenRes = await axios.get(` https://proyjohn.onrender.com/ordenes-info/${id}`, {
   headers: { Authorization: `Bearer ${token}` },
 });
 console.log('Orden encontrada:', ordenRes.data);
@@ -180,34 +181,52 @@ useEffect(() => {
   };
 }, [buscarAbierto]);
 
-
-  const scrollCard = (direction: 'up' | 'down') => {
-    const viewportMiddle = window.innerHeight / 2 + window.scrollY;
-
-    let closestIndex = -1;
-    let closestDistance = Infinity;
-
-    cardsRef.current.forEach((el, index) => {
-      if (!el) return;
-      const elMiddle = el.offsetTop + el.offsetHeight / 2;
-      const distance = Math.abs(viewportMiddle - elMiddle);
-      if (distance < closestDistance) {
-        closestDistance = distance;
-        closestIndex = index;
-      }
-    });
-
-    if (closestIndex !== -1) {
-      const newIndex =
-        direction === 'up'
-          ? Math.max(0, closestIndex - 1)
-          : Math.min(detalles.length - 1, closestIndex + 1);
-
-      currentIndexRef.current = newIndex;
-      setCurrentIndex(newIndex);
-      cardsRef.current[newIndex]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+//Flechas arriba y abajo
+const scrollCard = (
+  direction: 'up' | 'down',
+  irAlExtremo: boolean = false
+) => {
+  if (irAlExtremo) {
+    if (direction === 'up') {
+      // Scroll al tope de la página
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      // Scroll al final del contenido
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
     }
-  };
+    return;
+  }
+
+  // Lo demás queda igual
+  const viewportMiddle = window.innerHeight / 2 + window.scrollY;
+  let closestIndex = -1;
+  let closestDistance = Infinity;
+
+  cardsRef.current.forEach((el, index) => {
+    if (!el) return;
+    const elMiddle = el.offsetTop + el.offsetHeight / 2;
+    const distance = Math.abs(viewportMiddle - elMiddle);
+    if (distance < closestDistance) {
+      closestDistance = distance;
+      closestIndex = index;
+    }
+  });
+
+  if (closestIndex !== -1) {
+    const newIndex =
+      direction === 'up'
+        ? Math.max(0, closestIndex - 1)
+        : Math.min(detalles.length - 1, closestIndex + 1);
+
+    currentIndexRef.current = newIndex;
+    setCurrentIndex(newIndex);
+    cardsRef.current[newIndex]?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+  }
+};
+
 
 
   const handleInputChange = (detalleId: number, value: string) => {
@@ -240,7 +259,7 @@ useEffect(() => {
 
     try {
       await axios.put(
-        `https://proyjohn.onrender.com/detalle-ordenes/${selected}/cantidad-real`,
+        ` https://proyjohn.onrender.com/detalle-ordenes/${selected}/cantidad-real`,
         { cantidadReal: cantidadNum },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -275,7 +294,7 @@ useEffect(() => {
   try {
     const token = localStorage.getItem('token');
     await axios.put(
-      `https://proyjohn.onrender.com/ordenes-info/${id}/observacion-sacador`,
+      ` https://proyjohn.onrender.com/ordenes-info/${id}/observacion-sacador`,
       { observacion: observacionSacador },
       { headers: { Authorization: `Bearer ${token}` } }
     );
@@ -303,7 +322,6 @@ useEffect(() => {
   const confirmarFinalizacion = async () => {
     try {
       const token = localStorage.getItem('token');
-      const username = localStorage.getItem('username') || 'desconocido';
       const ahora = dayjs().tz('America/Bogota');
       const fecha = ahora.format('YYYY-MM-DD');
       const fechaHora = ahora.format('YYYY-MM-DD HH:mm:ss.SSS');
@@ -313,7 +331,6 @@ useEffect(() => {
         {
           FechaAlistamiento: fecha,
           FechaFinSacado: fechaHora,
-          Sacador: username,
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -321,6 +338,7 @@ useEffect(() => {
       alert('¡Orden finalizada con éxito!');
       setModalFinalizar(false);
       localStorage.removeItem(`updated_${id}`);
+      localStorage.removeItem(`ordenEnProceso_${id}`);
 
       navigate('/home');
     } catch (err) {
@@ -345,7 +363,7 @@ useEffect(() => {
   const fetchImagenesProductos = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get('https://proyjohn.onrender.com/productos-detalles-con-imagen', {
+      const res = await axios.get(' https://proyjohn.onrender.com/productos-detalles-con-imagen', {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -364,6 +382,28 @@ useEffect(() => {
   fetchImagenesProductos();
 }, []);
 
+//Flechas up del todo, down del todo
+let holdTimeout: ReturnType<typeof setTimeout>;
+let wasHeld = false;
+
+const handleHoldStart = (direction: 'up' | 'down') => {
+  wasHeld = false;
+
+  holdTimeout = setTimeout(() => {
+    wasHeld = true;
+    scrollCard(direction, true); // Ir al extremo
+  }, 1500);
+};
+
+const handleHoldEnd = (direction: 'up' | 'down') => {
+  clearTimeout(holdTimeout);
+
+  if (!wasHeld) {
+    scrollCard(direction); // Scroll normal
+  }
+};
+
+
 
   if (loading) {
     return <div className="p-6 text-center text-gray-600">Cargando detalles...</div>;
@@ -378,11 +418,12 @@ useEffect(() => {
   }
 
   return (
-    <div className="relative p-4 sm:p-6 md:p-8 bg-gradient-to-br from-gray-100 to-white min-h-screen space-y-4">
+    <div className="relative p-4 bg-gradient-to-br from-gray-100 to-white min-h-screen ">
+
 {ordenInfo && (
   <div className="bg-white shadow-md rounded-xl p-4 border border-gray-200 space-y-2">
     <h2 className="text-xl font-bold text-indigo-700">Orden #{ordenInfo?.Orden}</h2>
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-3">
+    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3">
       {[
         { label: 'Cliente', value: ordenInfo.Cliente },
         { label: 'Fecha de Creación', value: dayjs(ordenInfo.FechaCreacion).format('YYYY-MM-DD') },
@@ -422,7 +463,7 @@ useEffect(() => {
               Falta imagen
             </div>
           )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-8 gap-x-6 gap-y-3 w-full">
+           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-x-6 gap-y-3 w-full">
               {[ 
                 { label: 'Orden', value: detalle.OrdenID },
                 { label: 'Ubicación', value: detalle.Ubicacion },
@@ -519,37 +560,47 @@ useEffect(() => {
   </div>
 
   {/* Flecha hacia arriba */}
-  <button
-    onClick={() => scrollCard('up')}
-    disabled={currentIndex === 0}
-    className={`w-14 h-14 flex items-center justify-center rounded-full 
-      ${currentIndex === 0 
-        ? 'bg-blue-100 text-blue-400 cursor-not-allowed shadow-none' 
-        : 'bg-blue-200/70 text-blue-700 hover:bg-blue-300/80 shadow-lg'}`}
-    aria-label="Scroll Up"
-  >
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 4l-7 7h4v9h6v-9h4l-7-7z" />
-    </svg>
-  </button>
+<button
+  onMouseDown={() => handleHoldStart('up')}
+  onMouseUp={() => handleHoldEnd('up')}
+  onMouseLeave={() => clearTimeout(holdTimeout)}
+  onTouchStart={() => handleHoldStart('up')}
+  onTouchEnd={() => handleHoldEnd('up')}
+  disabled={currentIndex === 0}
+  className={`w-14 h-14 flex items-center justify-center rounded-full 
+    ${currentIndex === 0 
+      ? 'bg-blue-100 text-blue-400 cursor-not-allowed shadow-none' 
+      : 'bg-blue-200/70 text-blue-700 hover:bg-blue-300/80 shadow-lg'}`}
+  aria-label="Scroll Up"
+>
+  <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M12 4l-7 7h4v9h6v-9h4l-7-7z" />
+  </svg>
+</button>
+
+
 
   {/* Flecha hacia abajo */}
-  <button
-    onClick={() => scrollCard('down')}
-    disabled={currentIndex === detalles.length - 1}
-    className={`w-14 h-14 flex items-center justify-center rounded-full 
-      ${currentIndex === detalles.length - 1 
-        ? 'bg-blue-100 text-blue-400 cursor-not-allowed shadow-none' 
-        : 'bg-blue-200/70 text-blue-700 hover:bg-blue-300/80 shadow-lg'}`}
-    aria-label="Scroll Down"
-  >
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 20l7-7h-4V4h-6v9H5l7 7z" />
-    </svg>
-  </button>
+<button
+  onMouseDown={() => handleHoldStart('down')}
+  onMouseUp={() => handleHoldEnd('down')}
+  onMouseLeave={() => clearTimeout(holdTimeout)}
+  onTouchStart={() => handleHoldStart('down')}
+  onTouchEnd={() => handleHoldEnd('down')}
+  disabled={currentIndex === detalles.length - 1}
+  className={`w-14 h-14 flex items-center justify-center rounded-full 
+    ${currentIndex === detalles.length - 1 
+      ? 'bg-blue-100 text-blue-400 cursor-not-allowed shadow-none' 
+      : 'bg-blue-200/70 text-blue-700 hover:bg-blue-300/80 shadow-lg'}`}
+  aria-label="Scroll Down"
+>
+  <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M12 20l7-7h-4V4h-6v9H5l7 7z" />
+  </svg>
+</button>
+
+
 </div>
-
-
 <div className="bg-white shadow-lg rounded-xl p-4 border mt-6 space-y-4">
   <h3 className="text-lg font-semibold text-indigo-700">Observaciones del Sacador</h3>
   <Input

@@ -22,7 +22,7 @@ export default function Register() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await axios.post("https://proyjohn.onrender.com/auth/register", form);
+      await axios.post(" https://proyjohn.onrender.com/auth/register", form);
       setSuccess("Usuario registrado con éxito");
       setError("");
     } catch (err: unknown) {

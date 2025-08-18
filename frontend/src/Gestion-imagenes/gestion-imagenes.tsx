@@ -23,7 +23,7 @@ const ProductosGaleria: React.FC = () => {
   const fetchProductos = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.get('https://proyjohn.onrender.com/productos', {
+      const response = await axios.get(' https://proyjohn.onrender.com/productos', {
         headers: { Authorization: `Bearer ${token}` },
       });
       setProductos(response.data);
@@ -36,7 +36,7 @@ const ProductosGaleria: React.FC = () => {
     try {
       const token = localStorage.getItem('token');
       await axios.put(
-        `https://proyjohn.onrender.com/productos/${id}/imagen`,
+        ` https://proyjohn.onrender.com/productos/${id}/imagen`,
         { imagen: nuevaUrl },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -51,7 +51,7 @@ const ProductosGaleria: React.FC = () => {
 const eliminarImagen = async (id: number) => {
   try {
     const token = localStorage.getItem('token');
-    await axios.delete(`https://proyjohn.onrender.com/productos/${id}/imagen`, {
+    await axios.delete(` https://proyjohn.onrender.com/productos/${id}/imagen`, {
       headers: { Authorization: `Bearer ${token}` },
     });
 
